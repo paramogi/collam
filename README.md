@@ -4,9 +4,14 @@ My custom memory allocator. It's pretty mid, hence the name.
 
 // TODO
 
+## Resources
+
+- Raymond, Eric S. *The Lost Art of Structure Packing*, 30 Apr. 2020, www.catb.org/esr/structure-packing/.
+- Bryant, Randal E., and David R. O'Hallaron. *Computer Systems: A Programmer's Perspective*, 3rd ed., Pearson, 2016, sec. 9.9.
+
 ---
 
-No LLM generated code was used in the making of this project.
+No LLM-generated code was used in the making of this project.
 
 <a href="https://brainmade.org/">
   <picture>
