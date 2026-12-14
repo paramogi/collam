@@ -1,29 +1,31 @@
 NAME	:= midalloc
 
 CC		:= cc
-CFLAGS	:= -Wall -Wextra -Werror -g
+CFLAGS	:= -std=c99 -pedantic -Wall -Wextra -Werror -g
 
 SRCS	:= bump_allocator.c
 
-OBJS	:= $(SRCS:.c=.o)
+OBJ_DIR	:= build
+OBJS	:= $(addprefix $(OBJ_DIR)/, $(SRCS:.c=.o))
 
 all: $(NAME)
 
 $(NAME): $(OBJS)
 	$(CC) $(CFLAGS) $^ -o $@
 
-%.o: %.c
+$(OBJ_DIR)/%.o: %.c
+	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS)
+	rm -rf $(OBJ_DIR)
 
 fclean: clean
 	rm -f $(NAME)
 
 re: fclean all
 
-run:
+run: $(NAME)
 	./$(NAME)
 
 .PHONY: all clean fclean re run
