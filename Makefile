@@ -1,4 +1,4 @@
-NAME	:= midalloc
+NAME	:= collam
 
 CC		:= cc
 CFLAGS	:= -std=c99 -pedantic -Wall -Wextra -Werror -g
