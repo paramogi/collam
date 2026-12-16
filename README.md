@@ -1,4 +1,4 @@
-My custom memory allocator. It's pretty mid, hence the name.
+My approach to a custom memory allocator. This is a learning project - do not use this in serious scenarios.
 
 ## Usage
 
