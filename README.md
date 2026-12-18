@@ -6,12 +6,22 @@ My approach to a custom memory allocator. This is a learning project - do not us
 
 ## Resources
 
-- Raymond, Eric S. *The Lost Art of Structure Packing*, 30 Apr. 2020, www.catb.org/esr/structure-packing/.
-- Bryant, Randal E., and David R. O'Hallaron. *Computer Systems: A Programmer's Perspective*, 3rd ed., Pearson, 2016, sec. 9.9.
+
+### Citation guide
+
+- "Reference List." Purdue Online Writing Lab. <https://owl.purdue.edu/owl/research_and_citation/ieee_style/reference_list.html> (accessed Dec. 18, 2026).
+
+### References
+
+[1] R. E. Bryant and D. R. O'Hallaron, *Computer Systems: A Programmer's Perspective*, 3rd ed., Global ed. Harlow, UK: Pearson, 2016.
+
+[2] E. S. Raymond. "The Lost Art of Structure Packing." catb. <https://www.catb.org/esr/structure-packing/> (accessed Dec. 17, 2026).
+
+[3] ISO/IEC JTC 1/SC 22/WG 14. "Programming languages — C, Committee Draft N1256." Open Standards. <https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf> (accessed Dec. 18, 2026).
 
 ---
 
-No LLM-generated code was used in the making of this project.
+No LLM-generated code was used in the making of this project, nor in the making of this README.
 
 <a href="https://brainmade.org/">
   <picture>
