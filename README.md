@@ -21,7 +21,7 @@ My approach to a custom memory allocator. This is a learning project - do not us
 
 ---
 
-No LLM-generated code was used in the making of this project, nor in the making of this README.
+No LLM-generated code was used in this project. However, Claude (Anthropic) was used as a tutor and for reference lookup.
 
 <a href="https://brainmade.org/">
   <picture>
