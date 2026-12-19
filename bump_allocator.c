@@ -31,6 +31,31 @@ static union {
 
 static size_t used;
 
+static size_t get_size(const t_header *header)
+{
+    return header->block_size;
+}
+
+static int is_free(const t_header *header)
+{
+    return header->is_free;
+}
+
+static void set_size(t_header *header, size_t size)
+{
+    header->block_size = size;
+}
+
+static void set_free(t_header *header)
+{
+    header->is_free = 1;
+}
+
+static void set_used(t_header *header)
+{
+    header->is_free = 0;
+}
+
 void *collam(size_t size)
 {
     unsigned char *p_start;
@@ -44,26 +69,26 @@ void *collam(size_t size)
     while (offset < used)
     {
         t_header *header = (t_header *)&heap.bytes[offset];
-        if (header->is_free && header->block_size >= block_size)
+        if (is_free(header) && get_size(header) >= block_size)
         {
-            header->is_free = 0;
-            size_t leftover = header->block_size - block_size;
+            set_used(header);
+            size_t leftover = get_size(header) - block_size;
             if (leftover >= HEADER_SPACE + ALIGNMENT)
             {
                 t_header *next_header = (t_header *)(&heap.bytes[offset + block_size]);
-                next_header->block_size = leftover;
-                next_header->is_free = 1;
-                header->block_size = block_size;
+                set_size(next_header, leftover);
+                set_free(next_header);
+                set_size(header, block_size);
             }
             return &heap.bytes[offset + HEADER_SPACE];
         }
-        offset += header->block_size;
+        offset += get_size(header);
     }
     if (block_size > (MAX_SIZE - used))
         return (NULL);
     block_header = (t_header *)&heap.bytes[used];
-    block_header->block_size = block_size;
-    block_header->is_free = 0;
+    set_size(block_header, block_size);
+    set_used(block_header);
     p_start = &heap.bytes[used + HEADER_SPACE];
     used += block_size;
     return p_start;
@@ -75,18 +100,18 @@ void collam_free(void *p_start)
     if (!p_start)
         return;
     header = (t_header *)((unsigned char *)p_start - HEADER_SPACE);
-    if (header->is_free)
+    if (is_free(header))
     {
         // TODO: handle double free case
         return ;
     }
-    header->is_free = 1;
+    set_free(header);
     size_t offset = (unsigned char *)header - heap.bytes;
-    if (offset + header->block_size >= used)
+    if (offset + get_size(header) >= used)
         return ;
-    t_header *next_header = (t_header *)(&heap.bytes[offset + header->block_size]);
-    if (next_header->is_free)
-        header->block_size += next_header->block_size;
+    t_header *next_header = (t_header *)(&heap.bytes[offset + get_size(header)]);
+    if (is_free(next_header))
+        set_size(header, get_size(header) + get_size(next_header));
 }
 
 int main(void)
@@ -110,7 +135,7 @@ int main(void)
     // walking back HEADER_SPACE and casting it to t_header *
     // must allow us to read the t_header struct members
     t_header *s1_header = (t_header *)(s1 - HEADER_SPACE);
-    assert(s1_header->is_free == 0);
+    assert(is_free(s1_header) == 0);
 
     char *s2 = collam(32);
     assert((uintptr_t)s2 % ALIGNMENT == 0);
@@ -128,7 +153,7 @@ int main(void)
     // | header space .... | user data .... | header space .... | user data ....
     // |<----------- block_size ----------->|
     //                     |<------------ s2 - s1 ------------->|
-    assert(s1_header->block_size == diff_s2_s1);
+    assert(get_size(s1_header) == diff_s2_s1);
 
     char *s3 = collam(MAX_SIZE + 1);
     assert(s3 == NULL);
@@ -139,10 +164,10 @@ int main(void)
     // collam_free check
     char *s5 = collam(30);
     t_header *s5_header = (t_header *)(s5 - HEADER_SPACE);
-    size_t s5_block_size = s5_header->block_size;
+    size_t s5_block_size = get_size(s5_header);
     collam_free(s5);
-    assert(s5_header->block_size == s5_block_size);
-    assert(s5_header->is_free == 1);
+    assert(get_size(s5_header) == s5_block_size);
+    assert(is_free(s5_header) == 1);
 
     collam_free(NULL);
 
@@ -151,32 +176,32 @@ int main(void)
     // must detect that s5 was freed and use its space
     assert(s6 == s5);
     // now s5_header->is_free should be 0, since s6 is using this space
-    assert(s5_header->is_free == 0);
+    assert(is_free(s5_header) == 0);
 
     // test splitting
     char *big = collam(128);
     t_header *big_header = (t_header *)(big - HEADER_SPACE);
-    size_t big_block_size = big_header->block_size;
+    size_t big_block_size = get_size(big_header);
     collam_free(big);
-    assert(big_header->is_free == 1);
+    assert(is_free(big_header) == 1);
 
     char *small = collam(30);
     t_header *small_header = (t_header *)(small - HEADER_SPACE);
     assert(small == big);
 
-    t_header *leftover_header = (t_header *)((unsigned char *)small_header + small_header->block_size);
-    assert(small_header->is_free == 0);
-    assert(leftover_header->is_free == 1);
-    assert(small_header->block_size + leftover_header->block_size == big_block_size);
+    t_header *leftover_header = (t_header *)((unsigned char *)small_header + get_size(small_header));
+    assert(is_free(small_header) == 0);
+    assert(is_free(leftover_header) == 1);
+    assert(get_size(small_header) + get_size(leftover_header) == big_block_size);
 
     // merge and fragmentation test
     char *first = collam(30);
     char *second = collam(30);
-    size_t first_block_size = ((t_header *)(first - HEADER_SPACE))->block_size;
-    size_t second_block_size = ((t_header *)(second - HEADER_SPACE))->block_size;
+    size_t first_block_size = get_size((t_header *)(first - HEADER_SPACE));
+    size_t second_block_size = get_size((t_header *)(second - HEADER_SPACE));
     collam_free(second);
     collam_free(first);
-    assert(((t_header *)(first - HEADER_SPACE))->block_size == first_block_size + second_block_size);
+    assert(get_size((t_header *)(first - HEADER_SPACE)) == first_block_size + second_block_size);
 
     // test heap full edge-case
     while (collam(30))
