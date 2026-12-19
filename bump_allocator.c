@@ -18,7 +18,11 @@ typedef struct {
 
 #define ALIGNMENT (offsetof(t_alignment_probe, aligned))
 
-static unsigned char heap[MAX_SIZE];
+static union {
+    unsigned char bytes[MAX_SIZE];
+    t_alignment aligned;
+} heap;
+
 static size_t used;
 
 void *collam(size_t size)
@@ -27,8 +31,8 @@ void *collam(size_t size)
     size_t reserved_size;
     if (size > (MAX_SIZE - used) || size == 0)
         return NULL;
-    reserved_size = (size + (ALIGNMENT - 1)) & ~(ALIGNMENT - 1);
-    p_start = &heap[used];
+    reserved_size = (size + ALIGNMENT - 1) & ~(ALIGNMENT - 1);
+    p_start = &heap.bytes[used];
     used += reserved_size;
     return p_start;
 }
@@ -36,18 +40,26 @@ void *collam(size_t size)
 int main(void)
 {
     assert(MAX_SIZE % ALIGNMENT == 0);
-    assert(ALIGNMENT == 0x10);
     assert((ALIGNMENT & (ALIGNMENT - 1)) == 0);
 
+    assert((uintptr_t)&heap % ALIGNMENT == 0);
+
     char *s0 = collam(1);
-    assert((uintptr_t)s0 % 0x10 == 0);
+    assert((uintptr_t)s0 % ALIGNMENT == 0);
 
     char *s1 = collam(30);
-    assert((uintptr_t)s1 % 0x10 == 0);
+    assert((uintptr_t)s1 % ALIGNMENT == 0);
 
     char *s2 = collam(32);
-    assert((uintptr_t)s2 % 0x10 == 0);
-    assert((s2 - s1) == 0x20);
+    assert((uintptr_t)s2 % ALIGNMENT == 0);
+
+    size_t diff_s2_s1 = s2 - s1;
+    // must be at least 30 bytes
+    assert(diff_s2_s1 >= 30);
+    // must still be aligned
+    assert(diff_s2_s1 % ALIGNMENT == 0);
+    // must be less than 30 + ALIGNMENT
+    assert(diff_s2_s1 - 30 < ALIGNMENT);
 
     char *s3 = collam(MAX_SIZE + 1);
     assert(s3 == NULL);
