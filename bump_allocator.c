@@ -50,9 +50,9 @@ void *collam(size_t size)
             size_t leftover = header->block_size - block_size;
             if (leftover >= HEADER_SPACE + ALIGNMENT)
             {
-                t_header *second_header = (t_header *)(&heap.bytes[offset + block_size]);
-                second_header->block_size = leftover;
-                second_header->is_free = 1;
+                t_header *next_header = (t_header *)(&heap.bytes[offset + block_size]);
+                next_header->block_size = leftover;
+                next_header->is_free = 1;
                 header->block_size = block_size;
             }
             return &heap.bytes[offset + HEADER_SPACE];
@@ -81,6 +81,12 @@ void collam_free(void *p_start)
         return ;
     }
     header->is_free = 1;
+    size_t offset = (unsigned char *)header - heap.bytes;
+    if (offset + header->block_size >= used)
+        return ;
+    t_header *next_header = (t_header *)(&heap.bytes[offset + header->block_size]);
+    if (next_header->is_free)
+        header->block_size += next_header->block_size;
 }
 
 int main(void)
@@ -162,6 +168,15 @@ int main(void)
     assert(small_header->is_free == 0);
     assert(leftover_header->is_free == 1);
     assert(small_header->block_size + leftover_header->block_size == big_block_size);
+
+    // merge and fragmentation test
+    char *first = collam(30);
+    char *second = collam(30);
+    size_t first_block_size = ((t_header *)(first - HEADER_SPACE))->block_size;
+    size_t second_block_size = ((t_header *)(second - HEADER_SPACE))->block_size;
+    collam_free(second);
+    collam_free(first);
+    assert(((t_header *)(first - HEADER_SPACE))->block_size == first_block_size + second_block_size);
 
     // test heap full edge-case
     while (collam(30))
