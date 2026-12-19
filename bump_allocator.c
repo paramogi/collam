@@ -44,9 +44,17 @@ void *collam(size_t size)
     while (offset < used)
     {
         t_header *header = (t_header *)&heap.bytes[offset];
-        if (header->is_free && block_size <= header->block_size)
+        if (header->is_free && header->block_size >= block_size)
         {
             header->is_free = 0;
+            size_t leftover = header->block_size - block_size;
+            if (leftover >= HEADER_SPACE + ALIGNMENT)
+            {
+                t_header *second_header = (t_header *)(&heap.bytes[offset + block_size]);
+                second_header->block_size = leftover;
+                second_header->is_free = 1;
+                header->block_size = block_size;
+            }
             return &heap.bytes[offset + HEADER_SPACE];
         }
         offset += header->block_size;
@@ -139,7 +147,23 @@ int main(void)
     // now s5_header->is_free should be 0, since s6 is using this space
     assert(s5_header->is_free == 0);
 
-    // full heap edge-case
+    // test splitting
+    char *big = collam(128);
+    t_header *big_header = (t_header *)(big - HEADER_SPACE);
+    size_t big_block_size = big_header->block_size;
+    collam_free(big);
+    assert(big_header->is_free == 1);
+
+    char *small = collam(30);
+    t_header *small_header = (t_header *)(small - HEADER_SPACE);
+    assert(small == big);
+
+    t_header *leftover_header = (t_header *)((unsigned char *)small_header + small_header->block_size);
+    assert(small_header->is_free == 0);
+    assert(leftover_header->is_free == 1);
+    assert(small_header->block_size + leftover_header->block_size == big_block_size);
+
+    // test heap full edge-case
     while (collam(30))
         ;
     collam_free(s6);
@@ -147,4 +171,5 @@ int main(void)
     // s7 must have the same address as s6
     assert(s7 == s6);
     return 0;
+
 }
