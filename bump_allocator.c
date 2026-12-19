@@ -16,7 +16,13 @@ typedef struct {
     t_alignment aligned;
 } t_alignment_probe;
 
+typedef struct {
+    size_t block_size;
+    int is_free;
+} t_header;
+
 #define ALIGNMENT (offsetof(t_alignment_probe, aligned))
+#define HEADER_SPACE ((sizeof(t_header) + ALIGNMENT - 1) & ~(ALIGNMENT - 1))
 
 static union {
     unsigned char bytes[MAX_SIZE];
@@ -41,6 +47,8 @@ int main(void)
 {
     assert(MAX_SIZE % ALIGNMENT == 0);
     assert((ALIGNMENT & (ALIGNMENT - 1)) == 0);
+    assert(HEADER_SPACE % ALIGNMENT == 0);
+    assert(HEADER_SPACE >= sizeof(t_header));
 
     assert((uintptr_t)&heap % ALIGNMENT == 0);
 
