@@ -57,6 +57,10 @@ static void set_prev_block_size(t_header *header, size_t block_size) {
     header->prev_block_size = block_size;
 }
 
+static t_header *header_at(size_t offset) {
+    return (t_header *)(&heap.bytes[offset]);
+}
+
 void *collam(size_t size) {
     unsigned char *p_start;
     size_t reserved_size, block_size, offset;
@@ -67,21 +71,19 @@ void *collam(size_t size) {
     block_size = HEADER_SPACE + reserved_size;
     offset = 0;
     while (offset < used) {
-        t_header *header = (t_header *)&heap.bytes[offset];
+        t_header *header = header_at(offset);
         if (is_free(header) && get_size(header) >= block_size) {
             set_used(header);
             size_t leftover = get_size(header) - block_size;
             if (leftover >= HEADER_SPACE + ALIGNMENT) {
-                t_header *next_header =
-                    (t_header *)(&heap.bytes[offset + block_size]);
+                t_header *next_header = header_at(offset + block_size);
                 set_size(next_header, leftover);
                 set_free(next_header);
                 set_size(header, block_size);
                 set_prev_block_size(next_header, get_size(header));
                 size_t after_offset = offset + block_size + leftover;
                 if (after_offset < used) {
-                    t_header *after_header =
-                        (t_header *)&heap.bytes[after_offset];
+                    t_header *after_header = header_at(after_offset);
                     set_prev_block_size(after_header, leftover);
                 } else {
                     last_block_size = leftover;
@@ -93,7 +95,7 @@ void *collam(size_t size) {
     }
     if (block_size > (MAX_SIZE - used))
         return (NULL);
-    block_header = (t_header *)&heap.bytes[used];
+    block_header = header_at(used);
     set_size(block_header, block_size);
     set_used(block_header);
     set_prev_block_size(block_header, last_block_size);
@@ -115,13 +117,12 @@ void collam_free(void *p_start) {
     set_free(header);
     size_t offset = (unsigned char *)header - heap.bytes;
     if (offset + get_size(header) < used) {
-        t_header *next_header =
-            (t_header *)(&heap.bytes[offset + get_size(header)]);
+        t_header *next_header = header_at(offset + get_size(header));
         if (is_free(next_header)) {
             set_size(header, get_size(header) + get_size(next_header));
             size_t after_offset = offset + get_size(header);
             if (after_offset < used) {
-                t_header *after_header = (t_header *)&heap.bytes[after_offset];
+                t_header *after_header = header_at(after_offset);
                 set_prev_block_size(after_header, get_size(header));
             } else {
                 last_block_size = get_size(header);
@@ -130,12 +131,12 @@ void collam_free(void *p_start) {
     }
     if (offset != 0) {
         size_t prev_block_offset = offset - get_prev_block_size(header);
-        t_header *prev_header = (t_header *)&heap.bytes[prev_block_offset];
+        t_header *prev_header = header_at(prev_block_offset);
         if (is_free(prev_header)) {
             set_size(prev_header, get_size(prev_header) + get_size(header));
             size_t after_offset = prev_block_offset + get_size(prev_header);
             if (after_offset < used) {
-                t_header *after_header = (t_header *)&heap.bytes[after_offset];
+                t_header *after_header = header_at(after_offset);
                 set_prev_block_size(after_header, get_size(prev_header));
             } else {
                 last_block_size = get_size(prev_header);
