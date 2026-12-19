@@ -2,7 +2,6 @@
 #include <assert.h>
 #include <stdint.h>
 
-// 1024 * 1024
 #define MAX_SIZE (1024 * 1024)
 
 typedef union {
@@ -25,25 +24,36 @@ static size_t used;
 void *collam(size_t size)
 {
     unsigned char *p_start;
-    if (size > (MAX_SIZE - used))
+    size_t boxes_number, reserved_size;
+    if (size > (MAX_SIZE - used) || size == 0)
         return NULL;
+    boxes_number = (size - 1) / ALIGNMENT + 1;
+    reserved_size = boxes_number * ALIGNMENT;
     p_start = &heap[used];
-    used += size;
+    used += reserved_size;
     return p_start;
 }
 
 int main(void)
 {
+    assert(MAX_SIZE % ALIGNMENT == 0);
+    assert(ALIGNMENT == 0x10);
+
+    char *s0 = collam(1);
+    assert((uintptr_t)s0 % 0x10 == 0);
+
     char *s1 = collam(30);
-    char *s2 = collam(30);
-    assert((s1 + 30) == s2);
+    assert((uintptr_t)s1 % 0x10 == 0);
+
+    char *s2 = collam(32);
+    assert((uintptr_t)s2 % 0x10 == 0);
+    assert((s2 - s1) == 0x20);
 
     char *s3 = collam(MAX_SIZE + 1);
-    char *s4 = collam(SIZE_MAX);
     assert(s3 == NULL);
-    assert(s4 == NULL);
 
-    assert(ALIGNMENT == 16);
+    char *s4 = collam(SIZE_MAX);
+    assert(s4 == NULL);
 
     return 0;
 }
