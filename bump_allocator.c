@@ -17,12 +17,12 @@ typedef struct {
 } t_alignment_probe;
 
 typedef struct {
-    size_t block_size;
-    int is_free;
+    size_t size_and_flag;
 } t_header;
 
 #define ALIGNMENT (offsetof(t_alignment_probe, aligned))
 #define HEADER_SPACE ((sizeof(t_header) + ALIGNMENT - 1) & ~(ALIGNMENT - 1))
+#define FREE_BIT ((size_t)1)
 
 static union {
     unsigned char bytes[MAX_SIZE];
@@ -33,27 +33,27 @@ static size_t used;
 
 static size_t get_size(const t_header *header)
 {
-    return header->block_size;
+    return header->size_and_flag & ~FREE_BIT;
 }
 
 static int is_free(const t_header *header)
 {
-    return header->is_free;
+    return header->size_and_flag & FREE_BIT;
 }
 
 static void set_size(t_header *header, size_t size)
 {
-    header->block_size = size;
+    header->size_and_flag = size | is_free(header);
 }
 
 static void set_free(t_header *header)
 {
-    header->is_free = 1;
+    header->size_and_flag |= FREE_BIT;
 }
 
 static void set_used(t_header *header)
 {
-    header->is_free = 0;
+    header->size_and_flag &= ~FREE_BIT;
 }
 
 void *collam(size_t size)
