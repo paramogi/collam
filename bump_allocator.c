@@ -95,7 +95,7 @@ void *collam(size_t size)
                 size_t after_offset = offset + block_size + leftover;
                 if (after_offset < used)
                 {
-                    t_header *after_header = (t_header *)(&heap.bytes[after_offset]);
+                    t_header *after_header = (t_header *)&heap.bytes[after_offset];
                     set_prev_block_size(after_header, leftover);
                 } else {
                     last_block_size = leftover;
@@ -134,7 +134,17 @@ void collam_free(void *p_start)
         return ;
     t_header *next_header = (t_header *)(&heap.bytes[offset + get_size(header)]);
     if (is_free(next_header))
+    {
         set_size(header, get_size(header) + get_size(next_header));
+        size_t after_offset = offset + get_size(header);
+        if (after_offset < used)
+        {
+            t_header *after_header = (t_header *)&heap.bytes[after_offset];
+            set_prev_block_size(after_header, get_size(header));
+        } else {
+            last_block_size = get_size(header);
+        }
+    }
 }
 
 int main(void)
@@ -224,10 +234,13 @@ int main(void)
     // merge and fragmentation test
     char *first = collam(30);
     char *second = collam(30);
+    char *third = collam(30);
+    t_header *third_header = (t_header *)(third - HEADER_SPACE);
     size_t first_block_size = get_size((t_header *)(first - HEADER_SPACE));
     size_t second_block_size = get_size((t_header *)(second - HEADER_SPACE));
     collam_free(second);
     collam_free(first);
+    assert(get_prev_block_size(third_header) == first_block_size + second_block_size);
     assert(get_size((t_header *)(first - HEADER_SPACE)) == first_block_size + second_block_size);
 
     // test heap full edge-case
