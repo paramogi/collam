@@ -139,5 +139,12 @@ int main(void)
     // now s5_header->is_free should be 0, since s6 is using this space
     assert(s5_header->is_free == 0);
 
+    // full heap edge-case
+    while (collam(30))
+        ;
+    collam_free(s6);
+    char *s7 = collam(30);
+    // s7 must have the same address as s6
+    assert(s7 == s6);
     return 0;
 }
