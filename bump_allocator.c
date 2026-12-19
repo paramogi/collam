@@ -50,6 +50,20 @@ void *collam(size_t size)
     return p_start;
 }
 
+void collam_free(void *p_start)
+{
+    t_header *header;
+    if (!p_start)
+        return;
+    header = (t_header *)((unsigned char *)p_start - HEADER_SPACE);
+    if (header->is_free)
+    {
+        // TODO: handle double free case
+        return ;
+    }
+    header->is_free = 1;
+}
+
 int main(void)
 {
     assert(MAX_SIZE % ALIGNMENT == 0);
@@ -96,6 +110,16 @@ int main(void)
 
     char *s4 = collam(SIZE_MAX);
     assert(s4 == NULL);
+
+    // collam_free check
+    char *s5 = collam(30);
+    t_header *s5_header = (t_header *)(s5 - HEADER_SPACE);
+    size_t s5_block_size = s5_header->block_size;
+    collam_free(s5);
+    assert(s5_header->block_size == s5_block_size);
+    assert(s5_header->is_free == 1);
+
+    collam_free(NULL);
 
     return 0;
 }
