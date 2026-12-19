@@ -128,6 +128,20 @@ void collam_free(void *p_start) {
             }
         }
     }
+    if (offset != 0) {
+        size_t prev_block_offset = offset - get_prev_block_size(header);
+        t_header *prev_header = (t_header *)&heap.bytes[prev_block_offset];
+        if (is_free(prev_header)) {
+            set_size(prev_header, get_size(prev_header) + get_size(header));
+            size_t after_offset = prev_block_offset + get_size(prev_header);
+            if (after_offset < used) {
+                t_header *after_header = (t_header *)&heap.bytes[after_offset];
+                set_prev_block_size(after_header, get_size(prev_header));
+            } else {
+                last_block_size = get_size(prev_header);
+            }
+        }
+    }
 }
 
 int main(void) {
@@ -228,6 +242,21 @@ int main(void) {
            first_block_size + second_block_size);
     assert(get_size((t_header *)(first - HEADER_SPACE)) ==
            first_block_size + second_block_size);
+
+    char *back_first = collam(128);
+    char *back_second = collam(128);
+    char *back_third = collam(128);
+    t_header *back_first_header = (t_header *)(back_first - HEADER_SPACE);
+    t_header *back_second_header = (t_header *)(back_second - HEADER_SPACE);
+    t_header *back_third_header = (t_header *)(back_third - HEADER_SPACE);
+    size_t back_first_block_size = get_size(back_first_header);
+    size_t back_second_block_size = get_size(back_second_header);
+    collam_free(back_first);
+    collam_free(back_second);
+    assert(get_size(back_first_header) ==
+           back_first_block_size + back_second_block_size);
+    assert(get_prev_block_size(back_third_header) ==
+           back_first_block_size + back_second_block_size);
 
     // test heap full edge-case
     while (collam(30))
