@@ -34,12 +34,15 @@ static size_t used;
 void *collam(size_t size)
 {
     unsigned char *p_start;
-    size_t reserved_size;
+    size_t reserved_size, block_size;
     if (size > (MAX_SIZE - used) || size == 0)
         return NULL;
     reserved_size = (size + ALIGNMENT - 1) & ~(ALIGNMENT - 1);
-    p_start = &heap.bytes[used];
-    used += reserved_size;
+    block_size = HEADER_SPACE + reserved_size;
+    if (block_size > (MAX_SIZE - used))
+        return (NULL);
+    p_start = &heap.bytes[used + HEADER_SPACE];
+    used += block_size;
     return p_start;
 }
 
@@ -62,12 +65,12 @@ int main(void)
     assert((uintptr_t)s2 % ALIGNMENT == 0);
 
     size_t diff_s2_s1 = s2 - s1;
-    // must be at least 30 bytes
-    assert(diff_s2_s1 >= 30);
+    // must be at least HEADER_SPACE + 30 bytes
+    assert(diff_s2_s1 >= HEADER_SPACE + 30);
     // must still be aligned
     assert(diff_s2_s1 % ALIGNMENT == 0);
-    // must be less than 30 + ALIGNMENT
-    assert(diff_s2_s1 - 30 < ALIGNMENT);
+    // must be less than 30 + ALIGNMENT + HEADER_SPACE
+    assert(diff_s2_s1 - HEADER_SPACE - 30 < ALIGNMENT);
 
     char *s3 = collam(MAX_SIZE + 1);
     assert(s3 == NULL);
