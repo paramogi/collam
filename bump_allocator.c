@@ -24,11 +24,10 @@ static size_t used;
 void *collam(size_t size)
 {
     unsigned char *p_start;
-    size_t boxes_number, reserved_size;
+    size_t reserved_size;
     if (size > (MAX_SIZE - used) || size == 0)
         return NULL;
-    boxes_number = (size - 1) / ALIGNMENT + 1;
-    reserved_size = boxes_number * ALIGNMENT;
+    reserved_size = (size + (ALIGNMENT - 1)) & ~(ALIGNMENT - 1);
     p_start = &heap[used];
     used += reserved_size;
     return p_start;
@@ -38,6 +37,7 @@ int main(void)
 {
     assert(MAX_SIZE % ALIGNMENT == 0);
     assert(ALIGNMENT == 0x10);
+    assert((ALIGNMENT & (ALIGNMENT - 1)) == 0);
 
     char *s0 = collam(1);
     assert((uintptr_t)s0 % 0x10 == 0);
