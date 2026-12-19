@@ -91,6 +91,15 @@ void *collam(size_t size)
                 set_size(next_header, leftover);
                 set_free(next_header);
                 set_size(header, block_size);
+                set_prev_block_size(next_header, get_size(header));
+                size_t after_offset = offset + block_size + leftover;
+                if (after_offset < used)
+                {
+                    t_header *after_header = (t_header *)(&heap.bytes[after_offset]);
+                    set_prev_block_size(after_header, leftover);
+                } else {
+                    last_block_size = leftover;
+                }
             }
             return &heap.bytes[offset + HEADER_SPACE];
         }
@@ -210,6 +219,7 @@ int main(void)
     assert(is_free(small_header) == 0);
     assert(is_free(leftover_header) == 1);
     assert(get_size(small_header) + get_size(leftover_header) == big_block_size);
+    assert(get_prev_block_size(leftover_header) == get_size(small_header));
 
     // merge and fragmentation test
     char *first = collam(30);
