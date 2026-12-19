@@ -34,17 +34,28 @@ static size_t used;
 void *collam(size_t size)
 {
     unsigned char *p_start;
-    size_t reserved_size, block_size;
-    t_header *block;
-    if (size > (MAX_SIZE - used) || size == 0)
+    size_t reserved_size, block_size, offset;
+    t_header *block_header;
+    if (size > MAX_SIZE || size == 0)
         return NULL;
     reserved_size = (size + ALIGNMENT - 1) & ~(ALIGNMENT - 1);
     block_size = HEADER_SPACE + reserved_size;
+    offset = 0;
+    while (offset < used)
+    {
+        t_header *header = (t_header *)&heap.bytes[offset];
+        if (header->is_free && block_size <= header->block_size)
+        {
+            header->is_free = 0;
+            return &heap.bytes[offset + HEADER_SPACE];
+        }
+        offset += header->block_size;
+    }
     if (block_size > (MAX_SIZE - used))
         return (NULL);
-    block = (t_header *)&heap.bytes[used];
-    block->block_size = block_size;
-    block->is_free = 0;
+    block_header = (t_header *)&heap.bytes[used];
+    block_header->block_size = block_size;
+    block_header->is_free = 0;
     p_start = &heap.bytes[used + HEADER_SPACE];
     used += block_size;
     return p_start;
@@ -120,6 +131,13 @@ int main(void)
     assert(s5_header->is_free == 1);
 
     collam_free(NULL);
+
+    char *s6 = collam(30);
+    // calling collam after collam_free
+    // must detect that s5 was freed and use its space
+    assert(s6 == s5);
+    // now s5_header->is_free should be 0, since s6 is using this space
+    assert(s5_header->is_free == 0);
 
     return 0;
 }
