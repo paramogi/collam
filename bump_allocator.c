@@ -35,12 +35,16 @@ void *collam(size_t size)
 {
     unsigned char *p_start;
     size_t reserved_size, block_size;
+    t_header *block;
     if (size > (MAX_SIZE - used) || size == 0)
         return NULL;
     reserved_size = (size + ALIGNMENT - 1) & ~(ALIGNMENT - 1);
     block_size = HEADER_SPACE + reserved_size;
     if (block_size > (MAX_SIZE - used))
         return (NULL);
+    block = (t_header *)&heap.bytes[used];
+    block->block_size = block_size;
+    block->is_free = 0;
     p_start = &heap.bytes[used + HEADER_SPACE];
     used += block_size;
     return p_start;
@@ -57,9 +61,17 @@ int main(void)
 
     char *s0 = collam(1);
     assert((uintptr_t)s0 % ALIGNMENT == 0);
+    // heap.bytes          s0
+    // |                   |
+    // | header space .... | user data ....
+    assert((uintptr_t)s0 == (uintptr_t)(heap.bytes + HEADER_SPACE));
 
     char *s1 = collam(30);
     assert((uintptr_t)s1 % ALIGNMENT == 0);
+    // walking back HEADER_SPACE and casting it to t_header *
+    // must allow us to read the t_header struct members
+    t_header *s1_header = (t_header *)(s1 - HEADER_SPACE);
+    assert(s1_header->is_free == 0);
 
     char *s2 = collam(32);
     assert((uintptr_t)s2 % ALIGNMENT == 0);
@@ -71,6 +83,13 @@ int main(void)
     assert(diff_s2_s1 % ALIGNMENT == 0);
     // must be less than 30 + ALIGNMENT + HEADER_SPACE
     assert(diff_s2_s1 - HEADER_SPACE - 30 < ALIGNMENT);
+    // s2 - s1 must give us the value s1's header's block_size
+    // header              s1               header              s2
+    // |                   |                |                   |
+    // | header space .... | user data .... | header space .... | user data ....
+    // |<----------- block_size ----------->|
+    //                     |<------------ s2 - s1 ------------->|
+    assert(s1_header->block_size == diff_s2_s1);
 
     char *s3 = collam(MAX_SIZE + 1);
     assert(s3 == NULL);
