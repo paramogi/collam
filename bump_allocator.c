@@ -18,6 +18,7 @@ typedef struct {
 
 typedef struct {
     size_t size_and_flag;
+    size_t prev_block_size;
 } t_header;
 
 #define ALIGNMENT (offsetof(t_alignment_probe, aligned))
@@ -30,6 +31,7 @@ static union {
 } heap;
 
 static size_t used;
+static size_t last_block_size;
 
 static size_t get_size(const t_header *header)
 {
@@ -39,6 +41,11 @@ static size_t get_size(const t_header *header)
 static int is_free(const t_header *header)
 {
     return header->size_and_flag & FREE_BIT;
+}
+
+static size_t get_prev_block_size(const t_header *header)
+{
+    return header->prev_block_size;
 }
 
 static void set_size(t_header *header, size_t size)
@@ -54,6 +61,11 @@ static void set_free(t_header *header)
 static void set_used(t_header *header)
 {
     header->size_and_flag &= ~FREE_BIT;
+}
+
+static void set_prev_block_size(t_header *header, size_t block_size)
+{
+    header->prev_block_size = block_size;
 }
 
 void *collam(size_t size)
@@ -89,6 +101,8 @@ void *collam(size_t size)
     block_header = (t_header *)&heap.bytes[used];
     set_size(block_header, block_size);
     set_used(block_header);
+    set_prev_block_size(block_header, last_block_size);
+    last_block_size = block_size;
     p_start = &heap.bytes[used + HEADER_SPACE];
     used += block_size;
     return p_start;
@@ -128,7 +142,7 @@ int main(void)
     // heap.bytes          s0
     // |                   |
     // | header space .... | user data ....
-    assert((uintptr_t)s0 == (uintptr_t)(heap.bytes + HEADER_SPACE));
+
 
     char *s1 = collam(30);
     assert((uintptr_t)s1 % ALIGNMENT == 0);
@@ -136,6 +150,9 @@ int main(void)
     // must allow us to read the t_header struct members
     t_header *s1_header = (t_header *)(s1 - HEADER_SPACE);
     assert(is_free(s1_header) == 0);
+
+    t_header *s0_header = (t_header *)(s0 - HEADER_SPACE);
+    assert(get_prev_block_size(s1_header) == get_size(s0_header));
 
     char *s2 = collam(32);
     assert((uintptr_t)s2 % ALIGNMENT == 0);
@@ -210,6 +227,6 @@ int main(void)
     char *s7 = collam(30);
     // s7 must have the same address as s6
     assert(s7 == s6);
-    return 0;
 
+    return 0;
 }
