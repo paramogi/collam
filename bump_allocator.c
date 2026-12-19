@@ -57,8 +57,21 @@ static void set_prev_block_size(t_header *header, size_t block_size) {
     header->prev_block_size = block_size;
 }
 
+// helper funcs
+
 static t_header *header_at(size_t offset) {
     return (t_header *)(&heap.bytes[offset]);
+}
+
+static void update_next_block_prev_size(size_t offset) {
+    size_t current_size = get_size(header_at(offset));
+    size_t after_offset = offset + current_size;
+    if (after_offset < used) {
+        t_header *after_header = header_at(after_offset);
+        set_prev_block_size(after_header, current_size);
+    } else {
+        last_block_size = current_size;
+    }
 }
 
 void *collam(size_t size) {
@@ -81,13 +94,7 @@ void *collam(size_t size) {
                 set_free(next_header);
                 set_size(header, block_size);
                 set_prev_block_size(next_header, get_size(header));
-                size_t after_offset = offset + block_size + leftover;
-                if (after_offset < used) {
-                    t_header *after_header = header_at(after_offset);
-                    set_prev_block_size(after_header, leftover);
-                } else {
-                    last_block_size = leftover;
-                }
+                update_next_block_prev_size(offset + block_size);
             }
             return &heap.bytes[offset + HEADER_SPACE];
         }
@@ -120,13 +127,7 @@ void collam_free(void *p_start) {
         t_header *next_header = header_at(offset + get_size(header));
         if (is_free(next_header)) {
             set_size(header, get_size(header) + get_size(next_header));
-            size_t after_offset = offset + get_size(header);
-            if (after_offset < used) {
-                t_header *after_header = header_at(after_offset);
-                set_prev_block_size(after_header, get_size(header));
-            } else {
-                last_block_size = get_size(header);
-            }
+            update_next_block_prev_size(offset);
         }
     }
     if (offset != 0) {
@@ -134,13 +135,7 @@ void collam_free(void *p_start) {
         t_header *prev_header = header_at(prev_block_offset);
         if (is_free(prev_header)) {
             set_size(prev_header, get_size(prev_header) + get_size(header));
-            size_t after_offset = prev_block_offset + get_size(prev_header);
-            if (after_offset < used) {
-                t_header *after_header = header_at(after_offset);
-                set_prev_block_size(after_header, get_size(prev_header));
-            } else {
-                last_block_size = get_size(prev_header);
-            }
+            update_next_block_prev_size(prev_block_offset);
         }
     }
 }
