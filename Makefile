@@ -3,7 +3,7 @@ NAME	:= collam
 CC		:= cc
 CFLAGS	:= -std=c99 -pedantic -Wall -Wextra -Werror -g
 
-SRCS	:= bump_allocator.c
+SRCS	:= test.c
 
 OBJ_DIR	:= build
 OBJS	:= $(addprefix $(OBJ_DIR)/, $(SRCS:.c=.o))
