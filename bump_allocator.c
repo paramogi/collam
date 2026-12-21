@@ -2,6 +2,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "collam.h"
+
 #define MAX_SIZE (1024 * 1024)
 
 typedef union {
